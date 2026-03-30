@@ -1,0 +1,33 @@
+# Task: Build Phylobandits Multi-Omics Biomarker Studio
+
+- [x] Project Initialization
+    - [x] Initialize Git repository
+    - [x] Create directory structure (backend, frontend, infra)
+    - [x] Setup README.md
+- [ ] Backend Development [ ]
+    - [ ] Setup FastAPI project structure
+    - [ ] Define SQLAlchemy models and database configuration
+    - [ ] Implement Project management endpoints
+    - [ ] Implement Data upload and validation endpoints
+    - [ ] Implement Analysis pipeline modules:
+        - [ ] QC (Stats, PCA)
+        - [ ] Differential Expression (Placeholder)
+        - [ ] ML Models (Classification/Survival)
+        - [ ] Network Analysis (PPI hub genes)
+        - [ ] Enrichment Analysis (GSEAPY)
+    - [ ] Implement Results retrieval endpoints
+- [ ] Frontend Development [ ]
+    - [ ] Initialize Vite + React + TypeScript project
+    - [ ] Setup API client layer
+    - [ ] Create Project List page
+    - [ ] Create Project Detail page (Uploads, Analysis Run)
+    - [ ] Create Results Dashboard (Plotly visualizations)
+- [ ] Infrastructure [ ]
+    - [ ] Setup Dockerfile for Backend
+    - [ ] Setup Dockerfile for Frontend
+    - [ ] Setup docker-compose.yml for Backend, Frontend, and PostgreSQL
+    - [ ] Setup DB Migrations (Alembic)
+- [ ] Verification and Deployment [ ]
+    - [ ] Run end-to-end tests (Happy Path)
+    - [ ] Finalize documentation
+    - [ ] Push to GitSub repository
