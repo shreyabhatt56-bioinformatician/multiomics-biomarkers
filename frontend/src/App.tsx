@@ -1,95 +1,163 @@
-import { useState } from 'react'
-import { LayoutDashboard, FileUp, Activity, Share2, Settings } from 'lucide-react'
+import React, { useState, useEffect } from 'react';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const [step, setStep] = useState(1);
+  const [data, setData] = useState<any>(null);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [omicsType, setOmicsType] = useState('genomic');
+  const [reportUrl, setReportUrl] = useState('');
+
+  const steps = [
+    { id: 1, name: 'Data Acquisition' },
+    { id: 2, name: 'QC & Stats' },
+    { id: 3, name: 'Differential Expression' },
+    { id: 4, name: 'PPI Network' },
+    { id: 5, name: 'Drug Targets' }
+  ];
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLoading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const response = await fetch('http://localhost:8001/api/v1/analysis/upload', {
+        method: 'POST', body: formData,
+      });
+      if (!response.ok) throw new Error('Upload failed');
+      const result = await response.json();
+      setData(result);
+      setStep(2);
+    } catch (e) { alert('Upload failed. Please ensure backend is on port 8001.'); }
+    finally { setLoading(false); }
+  };
+
+  const runAnalysis = async (endpoint: string) => {
+    setLoading(true);
+    try {
+      const response = await fetch(`http://localhost:8001/api/v1/analysis/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: data.preview, omics_type: omicsType }),
+      });
+      const result = await response.json();
+      setAnalysisResult(result);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  const generateReport = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('http://localhost:8001/api/v1/analysis/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: data.preview, omics_type: omicsType }),
+      });
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      setReportUrl(url);
+    } catch (e) { alert('Report failed'); }
+    finally { setLoading(false); }
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Sidebar */}
-      <aside className="w-64 bg-slate-900 text-white flex flex-col">
-        <div className="p-6 border-b border-slate-800">
-          <h1 className="text-xl font-bold tracking-tight">Biomarker Studio</h1>
-          <p className="text-slate-400 text-xs">Phylobandits v0.1</p>
-        </div>
-        
-        <nav className="flex-1 p-4 space-y-2">
-          <button 
-            onClick={() => setActiveTab('dashboard')}
-            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'dashboard' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}
-          >
-            <LayoutDashboard size={20} />
-            <span>Dashboard</span>
-          </button>
-          <button 
-            onClick={() => setActiveTab('upload')}
-            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'upload' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}
-          >
-            <FileUp size={20} />
-            <span>Data Upload</span>
-          </button>
-          <button 
-            onClick={() => setActiveTab('analysis')}
-            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${activeTab === 'analysis' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}
-          >
-            <Activity size={20} />
-            <span>Analysis</span>
-          </button>
+    <div className="app-container">
+      <aside className="sidebar">
+        <div className="logo">BIOMARKER STUDIO</div>
+        <nav>
+          {steps.map((s) => (
+            <div key={s.id} className={'nav-item ' + (step === s.id ? 'active' : '')} onClick={() => setStep(s.id)}>
+              {s.name}
+            </div>
+          ))}
         </nav>
-
-        <div className="p-4 border-t border-slate-800">
-          <button className="w-full flex items-center space-x-3 px-4 py-2 text-slate-400 hover:bg-slate-800 rounded-lg">
-            <Settings size={18} />
-            <span>Settings</span>
-          </button>
-        </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col">
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8">
-          <h2 className="text-lg font-medium text-slate-800 capitalize">{activeTab}</h2>
-          <div className="flex items-center space-x-4">
-            <button className="bg-slate-100 p-2 rounded-full text-slate-500 hover:bg-slate-200">
-              <Share2 size={18} />
-            </button>
-            <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold text-xs">
-              SB
-            </div>
-          </div>
+      <main className="main-content">
+        <header className="animate-fade-in" style={{ marginBottom: '3rem' }}>
+          <h1>Scientific <span style={{ color: 'var(--accent-cyan)' }}>Multi-Omics</span> Engine</h1>
+          <p>Advanced Discovery Pipeline with Literature-Backed Reports</p>
         </header>
 
-        <section className="p-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Project Card */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex justify-between items-start mb-4">
-                <div className="bg-blue-50 p-2 rounded-lg text-blue-600">
-                  <Activity size={24} />
-                </div>
-                <span className="text-xs font-medium bg-green-100 text-green-700 px-2.5 py-1 rounded-full">Completed</span>
-              </div>
-              <h3 className="font-semibold text-slate-900 mb-1">Pan-Cancer Multi-Omics</h3>
-              <p className="text-slate-500 text-sm mb-4 line-clamp-2">Integrated analysis of RNA-seq and Proteomics data from TCGA...</p>
-              <div className="flex items-center text-xs text-slate-400 space-x-3">
-                <span>124 Samples</span>
-                <span>•</span>
-                <span>Mar 30, 2026</span>
-              </div>
+        <section className="stepper">
+          {steps.map((s) => (
+            <div key={s.id} className={'step ' + (step >= s.id ? 'active' : '')}>
+              <div className="step-circle">{s.id}</div>
+              <div style={{ fontSize: '0.8rem', marginTop: '0.5rem' }}>{s.name}</div>
             </div>
-
-            {/* Placeholder for creating new project */}
-            <button className="border-2 border-dashed border-slate-200 rounded-xl p-6 flex flex-col items-center justify-center text-slate-400 hover:border-blue-300 hover:text-blue-500 transition-all">
-              <div className="w-12 h-12 rounded-full bg-slate-50 flex items-center justify-center mb-3">
-                <span className="text-2xl">+</span>
-              </div>
-              <span className="font-medium">New Project</span>
-            </button>
-          </div>
+          ))}
         </section>
+
+        {loading && <div className="glass-card">Launching Scientific Modules...</div>}
+
+        {step === 1 && (
+          <div className="glass-card animate-fade-in">
+            <h2>Acquire Multi-Omics Data</h2>
+            <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
+              {['genomic', 'proteomic', 'metagenomic', 'scrna'].map(t => (
+                <button key={t} className={'btn-primary ' + (omicsType === t ? '' : 'inactive')} onClick={() => setOmicsType(t)}>
+                  {t.toUpperCase()}
+                </button>
+              ))}
+              <button onClick={() => window.open('http://localhost:8001/api/v1/analysis/sample-data')} className="btn-primary" style={{ background: 'var(--accent-purple)' }}>
+                Download Sample Dataset
+              </button>
+            </div>
+            <div style={{ border: '2px dashed var(--border-glass)', padding: '4rem', borderRadius: '24px', textAlign: 'center' }}>
+              <input type="file" id="file-upload" hidden onChange={handleFileUpload} />
+              <label htmlFor="file-upload" className="btn-primary" style={{ display: 'inline-block' }}>Upload {omicsType.toUpperCase()} Data</label>
+            </div>
+          </div>
+        )}
+
+        {step > 1 && !data && (
+            <div className="glass-card">Please upload data in Step 1 first.</div>
+        )}
+
+        {step === 2 && data && (
+            <div className="animate-fade-in">
+                <div className="grid-2">
+                    <div className="glass-card">
+                        <h2>Data Quality</h2>
+                        <button className="btn-primary" onClick={() => runAnalysis('statistics')}>Generate Statistics</button>
+                    </div>
+                </div>
+                {analysisResult?.summary && (
+                    <div className="glass-card">
+                        <h3>Feature Statistics</h3>
+                        <pre style={{ color: 'var(--accent-cyan)' }}>{JSON.stringify(analysisResult.summary, null, 2)}</pre>
+                    </div>
+                )}
+            </div>
+        )}
+
+        {step === 3 && data && (
+             <div className="glass-card animate-fade-in">
+                <h2>Differential Expression</h2>
+                <button className="btn-primary" onClick={() => runAnalysis('process')}>Identify Biomarkers (FDR Corrected)</button>
+             </div>
+        )}
+
+        {step === 4 && data && (
+             <div className="glass-card animate-fade-in">
+                <h2>PPI Network</h2>
+                <button className="btn-primary" onClick={() => runAnalysis('network')}>Construct Protein Interaction Map</button>
+             </div>
+        )}
+
+        {step === 5 && data && (
+             <div className="glass-card animate-fade-in">
+                <h2>Drug Targets & Pitch</h2>
+                <button className="btn-primary" onClick={generateReport}>Generate Final Pitch PDF</button>
+                {reportUrl && <a href={reportUrl} download="Pitch_Report.pdf" className="btn-primary" style={{ marginLeft: '1rem' }}>Download Report</a>}
+             </div>
+        )}
       </main>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
